@@ -1,112 +1,544 @@
-"""Cloud9 x JetBrains Hackathon 2026 — Category 1 (VAL/GC) Starter Dashboard."""
+"""Cloud9 x JetBrains Sky's The Limit Hackathon 2026 — VALORANT Tactical Scouting."""
 
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
+
+import altair as alt
 import pandas as pd
-import plotly.express as px
 import streamlit as st
 
-from scripts.inspect_grid import DATA_RAW_DIR, list_data_files, summarize_file
+from src.grid_loader import load_metadata, resolve_data_dir
+from src.scouting import (
+    aggregate_series_bundle,
+    compute_operator_profile,
+    compute_utility_clusters,
+    generate_coach_brief,
+    load_minimap_data_uri,
+)
 
 st.set_page_config(
     page_title="C9 x JetBrains | VALORANT Tactical Scouting",
-    page_icon="🎯",
+    page_icon=":material/radar:",
     layout="wide",
 )
 
 
-def load_sample_scouting_data() -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Return small synthetic data for previewing the UI before GRID files are added."""
-    utility_df = pd.DataFrame(
-        [
-            {"map": "Ascent", "site": "A Site", "agent": "Omen", "ability": "Dark Cover", "x": 68, "y": 32, "round_phase": "Execute", "count": 14},
-            {"map": "Ascent", "site": "A Main", "agent": "Sova", "ability": "Recon Bolt", "x": 54, "y": 48, "round_phase": "Early Info", "count": 11},
-            {"map": "Ascent", "site": "B Site", "agent": "Killjoy", "ability": "Lockdown", "x": 24, "y": 28, "round_phase": "Post-Plant", "count": 7},
-            {"map": "Ascent", "site": "Mid", "agent": "KAY/O", "ability": "ZERO/point", "x": 49, "y": 53, "round_phase": "Default", "count": 12},
-            {"map": "Ascent", "site": "B Main", "agent": "Omen", "ability": "Paranoia", "x": 31, "y": 46, "round_phase": "Execute", "count": 9},
-        ]
-    )
-    operator_df = pd.DataFrame(
-        [
-            {"player": "Sniper_A", "map": "Ascent", "buy_type": "Full Buy", "angle": "A Main Peek", "first_duels": 12, "first_kills": 8, "op_rounds": 15},
-            {"player": "Sniper_A", "map": "Ascent", "buy_type": "Full Buy", "angle": "Mid Catwalk", "first_duels": 7, "first_kills": 4, "op_rounds": 9},
-            {"player": "Sniper_A", "map": "Ascent", "buy_type": "Bonus/Force", "angle": "B Main", "first_duels": 5, "first_kills": 2, "op_rounds": 4},
-        ]
-    )
-    return utility_df, operator_df
+@st.cache_data(ttl="30m")
+def cached_load_metadata(data_dir_str: str) -> dict[str, pd.DataFrame]:
+    """Load and cache VALORANT metadata tables from the local GRID repository."""
+    return load_metadata(Path(data_dir_str))
 
 
-def render_grid_inspector(files: list[Path]) -> None:
-    """Render inspection results for local GRID files in data/raw/."""
-    st.subheader("Local GRID Data Inspector")
-    if not files:
-        st.info(
-            f"No GRID files detected in `{DATA_RAW_DIR}` yet. "
-            "Place `.jsonl.zst`, `.jsonl`, `.json`, or `.csv` files there to inspect real match schemas."
+@st.cache_data(ttl="30m", max_entries=12)
+def cached_load_series_bundle(
+    data_dir_str: str,
+    series_rows: tuple[tuple[str, str, str], ...],
+) -> dict[str, Any]:
+    """Parse and cache selected GRID VALORANT series and ability supplements."""
+    meta = cached_load_metadata(data_dir_str)
+    rows = [
+        {"series_id": sid, "file": fpath, "ability_supplement": supp}
+        for sid, fpath, supp in series_rows
+    ]
+    return aggregate_series_bundle(
+        Path(data_dir_str),
+        rows,
+        games_df=meta["games"],
+        rosters_df=meta["rosters"],
+    )
+
+
+@st.cache_data(ttl="60m")
+def cached_minimap_uri(map_name: str) -> str | None:
+    """Load and cache base64 top-down minimap URI for a map."""
+    return load_minimap_data_uri(map_name)
+
+
+def _minimap_bg_layer(map_name: str, size_px: int = 500) -> alt.Chart | None:
+    """Create a square Altair image layer aligned to [0, 100] x [0, 100]."""
+    uri = cached_minimap_uri(map_name)
+    if not uri:
+        return None
+    bg_df = pd.DataFrame([{"x": 50.0, "y": 50.0, "img": uri}])
+    return (
+        alt.Chart(bg_df)
+        .mark_image(width=size_px, height=size_px, opacity=0.92)
+        .encode(
+            x=alt.X("x:Q", scale=alt.Scale(domain=[0, 100]), axis=None),
+            y=alt.Y("y:Q", scale=alt.Scale(domain=[0, 100]), axis=None),
+            url="img:N",
         )
+    )
+
+
+def synthetic_demo_bundle() -> dict[str, Any]:
+    """Fallback synthetic sample when local GRID data is not available."""
+    abilities = pd.DataFrame(
+        [
+            {"series_id": "demo", "game_id": "g1", "round_num": 1, "seconds_in_round": 6.4, "round_phase": "Early (<15s)", "team_name": "Cloud9", "side": "defender", "player_name": "Xeppaa", "agent": "Sova", "ability": "recon-bolt", "slot": "ABILITY_2", "norm_x": 54.0, "norm_y": 48.0, "aim_x": 58.0, "aim_y": 53.0, "map_name": "Ascent", "quality": "ok", "pos_source": "supplement"},
+            {"series_id": "demo", "game_id": "g1", "round_num": 2, "seconds_in_round": 24.1, "round_phase": "Mid (15-45s)", "team_name": "Cloud9", "side": "attacker", "player_name": "v1c", "agent": "Omen", "ability": "dark-cover", "slot": "ABILITY_2", "norm_x": 68.0, "norm_y": 32.0, "aim_x": 64.0, "aim_y": 37.0, "map_name": "Ascent", "quality": "ok", "pos_source": "supplement"},
+            {"series_id": "demo", "game_id": "g1", "round_num": 3, "seconds_in_round": 52.0, "round_phase": "Post-Plant", "team_name": "Cloud9", "side": "attacker", "player_name": "mitch", "agent": "Killjoy", "ability": "lockdown", "slot": "ULTIMATE", "norm_x": 24.0, "norm_y": 28.0, "aim_x": 28.0, "aim_y": 31.0, "map_name": "Ascent", "quality": "ok", "pos_source": "supplement"},
+        ]
+    )
+    op_summary = pd.DataFrame(
+        [
+            {"team_name": "Cloud9", "player_id": "demo1", "player_name": "OXY", "total_rounds": 24, "full_buy_rounds": 15, "op_rounds": 10, "any_sniper_rounds": 11, "def_op_rounds": 7, "atk_op_rounds": 3, "op_kills": 9, "op_deaths": 4, "op_first_kills": 5, "op_first_deaths": 2, "op_buy_rate_pct": 41.7, "avg_op_kill_sec": 19.4},
+        ]
+    )
+    side_buy = pd.DataFrame(
+        [
+            {"side": "defender", "buy_tier": "Full Buy", "player_rounds": 40, "op_rounds": 7, "sniper_rounds": 7, "op_rate_pct": 17.5},
+            {"side": "attacker", "buy_tier": "Full Buy", "player_rounds": 35, "op_rounds": 3, "sniper_rounds": 3, "op_rate_pct": 8.6},
+        ]
+    )
+    return {"abilities": abilities, "kills": pd.DataFrame(), "op_summary": op_summary, "side_buy": side_buy}
+
+
+def render_spatial_utility_chart(
+    df: pd.DataFrame,
+    map_label: str,
+    show_aim_rays: bool = True,
+) -> None:
+    """Plot utility casts with optional top-down minimap background and aim-direction rays."""
+    plot_df = df.dropna(subset=["norm_x", "norm_y"]).copy()
+    if plot_df.empty:
+        st.info("No spatial coordinates matched the current filters.")
         return
 
-    selected_file = st.selectbox("Select a GRID data file", files, format_func=lambda p: p.name)
-    max_records = st.slider("Records to sample", min_value=50, max_value=2000, value=300, step=50)
-    if st.button("Inspect Schema"):
-        try:
-            summary = summarize_file(selected_file, max_records=max_records)
-            st.json(summary)
-        except Exception as exc:  # noqa: BLE001
-            st.error(f"Could not inspect file: {exc}")
+    # If All Maps is active, let the user focus on a specific map so the minimap aligns 1:1.
+    unique_maps = sorted(plot_df["map_name"].dropna().unique().tolist())
+    active_map = map_label
+    if map_label == "All Maps" and unique_maps:
+        most_common_map = plot_df["map_name"].value_counts().index[0]
+        active_map = st.selectbox(
+            "Minimap view",
+            options=unique_maps,
+            index=unique_maps.index(most_common_map),
+            key="util_minimap_select",
+        )
+        plot_df = plot_df[plot_df["map_name"] == active_map]
+
+    size_px = 500
+    bg_layer = _minimap_bg_layer(active_map, size_px=size_px)
+
+    points = (
+        alt.Chart(plot_df)
+        .mark_circle(size=85, opacity=0.9, stroke="#111111", strokeWidth=0.8)
+        .encode(
+            x=alt.X("norm_x:Q", scale=alt.Scale(domain=[0, 100]), axis=None if bg_layer else alt.Axis(title="Map X")),
+            y=alt.Y("norm_y:Q", scale=alt.Scale(domain=[0, 100]), axis=None if bg_layer else alt.Axis(title="Map Y")),
+            color=alt.Color("agent:N", title="Agent"),
+            tooltip=[
+                "map_name:N",
+                "round_num:Q",
+                "side:N",
+                "player_name:N",
+                "agent:N",
+                "ability:N",
+                "round_phase:N",
+                "seconds_in_round:Q",
+                "pos_source:N",
+            ],
+        )
+    )
+
+    layers: list[alt.Chart] = []
+    if bg_layer is not None:
+        layers.append(bg_layer)
+    if show_aim_rays and "aim_x" in plot_df.columns and "aim_y" in plot_df.columns:
+        rays_df = plot_df.dropna(subset=["aim_x", "aim_y"])
+        if not rays_df.empty:
+            rays = (
+                alt.Chart(rays_df)
+                .mark_rule(strokeWidth=2.0, opacity=0.75)
+                .encode(
+                    x=alt.X("norm_x:Q", scale=alt.Scale(domain=[0, 100])),
+                    y=alt.Y("norm_y:Q", scale=alt.Scale(domain=[0, 100])),
+                    x2="aim_x:Q",
+                    y2="aim_y:Q",
+                    color=alt.Color("agent:N", title="Agent"),
+                )
+            )
+            layers.append(rays)
+    layers.append(points)
+
+    chart = alt.layer(*layers).properties(
+        width=size_px,
+        height=size_px,
+        title=f"Utility placement & aim rays — {active_map} ({len(plot_df)} casts)",
+    )
+    if bg_layer is None:
+        chart = chart.interactive()
+    st.altair_chart(chart, width="content", alt=f"Utility cast coordinates and aim rays for {active_map}")
 
 
-def main() -> None:
-    """Render the starter Streamlit tactical scouting dashboard."""
-    st.title("VALORANT Tactical Scouting & Profiler (Starter)")
-    st.caption("Cloud9 x JetBrains: Sky's The Limit Hackathon 2026 — Category 1 (VAL/GC)")
+def render_tempo_chart(df: pd.DataFrame) -> None:
+    """Plot ability usage distribution across seconds into the round."""
+    timed = df.dropna(subset=["seconds_in_round"]).copy()
+    if timed.empty:
+        st.info("No post-freezetime timestamps available for selected casts.")
+        return
 
-    grid_files = list_data_files()
+    chart = (
+        alt.Chart(timed)
+        .mark_bar()
+        .encode(
+            x=alt.X("seconds_in_round:Q", bin=alt.Bin(step=5), title="Seconds after freeze time"),
+            y=alt.Y("count():Q", title="Ability casts"),
+            color=alt.Color("side:N", title="Side"),
+            tooltip=["count():Q", "side:N"],
+        )
+        .properties(height=300, title="Utility tempo distribution across rounds")
+    )
+    st.altair_chart(chart, width="stretch", alt="Utility tempo distribution across round seconds")
+
+
+def render_sniper_map_chart(kills_df: pd.DataFrame, team_name: str, map_label: str) -> None:
+    """Plot Operator kill and death positions on normalized map coordinates."""
+    if kills_df.empty:
+        st.info("No kill coordinate telemetry in the selected scope.")
+        return
+
+    rows: list[dict[str, Any]] = []
+    op_kills = kills_df[
+        kills_df["is_operator_kill"]
+        & ((kills_df["killer_team_name"] == team_name) if team_name != "All Teams" else True)
+    ]
+    for r in op_kills.dropna(subset=["killer_norm_x", "killer_norm_y"]).itertuples(index=False):
+        rows.append(
+            {
+                "x": r.killer_norm_x,
+                "y": r.killer_norm_y,
+                "outcome": "Operator Kill (First Kill)" if r.is_first_kill else "Operator Kill",
+                "player": r.killer_name,
+                "map": r.map_name,
+                "round": r.round_num,
+                "side": r.killer_side,
+                "sec": r.seconds_in_round,
+            }
+        )
+
+    op_deaths = kills_df[
+        kills_df["victim_had_operator"]
+        & ((kills_df["victim_team_name"] == team_name) if team_name != "All Teams" else True)
+    ]
+    for r in op_deaths.dropna(subset=["victim_norm_x", "victim_norm_y"]).itertuples(index=False):
+        rows.append(
+            {
+                "x": r.victim_norm_x,
+                "y": r.victim_norm_y,
+                "outcome": "Died Holding Operator",
+                "player": r.victim_name,
+                "map": r.map_name,
+                "round": r.round_num,
+                "side": r.victim_side,
+                "sec": r.seconds_in_round,
+            }
+        )
+
+    if not rows:
+        st.info("No Operator kills or deaths recorded for this filter selection.")
+        return
+
+    df_plot = pd.DataFrame(rows)
+    unique_maps = sorted(df_plot["map"].dropna().unique().tolist())
+    active_map = map_label
+    if map_label == "All Maps" and unique_maps:
+        most_common_map = df_plot["map"].value_counts().index[0]
+        active_map = st.selectbox(
+            "Operator minimap",
+            options=unique_maps,
+            index=unique_maps.index(most_common_map),
+            key="op_minimap_select",
+        )
+        df_plot = df_plot[df_plot["map"] == active_map]
+
+    size_px = 460
+    bg_layer = _minimap_bg_layer(active_map, size_px=size_px)
+    points = (
+        alt.Chart(df_plot)
+        .mark_point(filled=True, size=130, stroke="#111111", strokeWidth=0.8)
+        .encode(
+            x=alt.X("x:Q", scale=alt.Scale(domain=[0, 100]), axis=None if bg_layer else alt.Axis(title="Map X")),
+            y=alt.Y("y:Q", scale=alt.Scale(domain=[0, 100]), axis=None if bg_layer else alt.Axis(title="Map Y")),
+            color=alt.Color("outcome:N", title="Engagement"),
+            shape=alt.Shape("side:N", title="Side"),
+            tooltip=["player:N", "outcome:N", "map:N", "round:Q", "side:N", "sec:Q"],
+        )
+    )
+    chart = (
+        alt.layer(bg_layer, points) if bg_layer is not None else points.interactive()
+    ).properties(
+        width=size_px,
+        height=size_px,
+        title=f"Operator engagement positions — {active_map}",
+    )
+    st.altair_chart(chart, width="content", alt=f"Operator engagement positions on {active_map}")
+
+
+# --- Main App ---
+st.title("VALORANT Tactical Scouting & Operator Profiler")
+st.caption("Cloud9 x JetBrains: Sky's The Limit Hackathon 2026 — Category 1 (VAL/GC) | Powered by GRID")
+
+data_dir = resolve_data_dir()
+
+if data_dir is None:
+    st.warning(
+        "Local GRID starter dataset was not found (`data/raw/stl-hackathon-2026-grid-starter`). "
+        "Showing synthetic preview data.",
+        icon=":material/warning:",
+    )
+    demo = synthetic_demo_bundle()
+    ab_df = demo["abilities"]
+    op_summary = demo["op_summary"]
+    side_buy = demo["side_buy"]
+    kills_df = demo["kills"]
+    selected_team = "Cloud9"
+    selected_map = "Ascent"
+    series_count = 1
+else:
+    meta = cached_load_metadata(str(data_dir))
+    series_df = meta["series"]
+    teams_list = sorted(meta["teams"]["name"].dropna().unique().tolist())
+    default_team_idx = teams_list.index("Cloud9") if "Cloud9" in teams_list else 0
+
     with st.sidebar:
-        st.header("Data Source")
-        mode = st.radio(
-            "Select Mode",
-            options=["Preview (Synthetic Sample)", "Inspect Local GRID Files"],
-            index=1 if grid_files else 0,
+        st.header("Match Scope")
+        selected_team = st.selectbox("Target team", options=teams_list, index=default_team_idx)
+
+        games_df = meta["games"]
+        matching_sids = set(
+            games_df.loc[
+                (games_df["team1_name"] == selected_team) | (games_df["team2_name"] == selected_team),
+                "series_id",
+            ].astype(str)
         )
-        st.markdown("---")
-        st.write(f"Detected files in `data/raw/`: **{len(grid_files)}**")
+        team_series = series_df[series_df["series_id"].isin(matching_sids)].copy()
+        if team_series.empty:
+            team_series = series_df[series_df["teams"].str.contains(selected_team, regex=False, na=False)].copy()
+        if team_series.empty:
+            team_series = series_df.head(20)
 
-    if mode == "Inspect Local GRID Files":
-        render_grid_inspector(grid_files)
-        return
+        events_list = ["All Events"] + sorted(team_series["event"].dropna().unique().tolist())
+        selected_event = st.selectbox("Tournament / event", options=events_list)
+        if selected_event != "All Events":
+            team_series = team_series[team_series["event"] == selected_event]
 
-    st.warning("Showing synthetic placeholder data until GRID match files are placed in `data/raw/`.")
-    utility_df, operator_df = load_sample_scouting_data()
-
-    tab_util, tab_op = st.tabs(["Utility Placement Engine", "Operator Tendency Profiler"])
-
-    with tab_util:
-        st.subheader("Utility Placement Heatmap (Sample Coordinate View)")
-        fig = px.scatter(
-            utility_df,
-            x="x",
-            y="y",
-            size="count",
-            color="agent",
-            hover_data=["site", "ability", "round_phase"],
-            range_x=[0, 100],
-            range_y=[0, 100],
-            title="Ascent — Utility Usage Clusters",
+        team_series = team_series.sort_values("scheduled_start", ascending=False)
+        series_options = {
+            f"{row.series_id} | {row.teams} ({row.scheduled_start[:10]})": (
+                str(row.series_id),
+                str(row.file),
+                str(row.ability_supplement) if pd.notna(row.ability_supplement) else "",
+            )
+            for row in team_series.itertuples(index=False)
+        }
+        option_labels = list(series_options.keys())
+        default_labels = option_labels[: min(2, len(option_labels))]
+        picked_labels = st.multiselect(
+            "Series to analyze (1-6 recommended)",
+            options=option_labels,
+            default=default_labels,
         )
-        st.plotly_chart(fig, use_container_width=True)
-        st.dataframe(utility_df, use_container_width=True)
 
-    with tab_op:
-        st.subheader("Operator / Sniper Tendency Breakdown")
-        col1, col2, col3 = st.columns(3)
-        col1.metric("Total Op Rounds", int(operator_df["op_rounds"].sum()))
-        col2.metric("Opening Duels", int(operator_df["first_duels"].sum()))
-        fk_rate = operator_df["first_kills"].sum() / max(operator_df["first_duels"].sum(), 1)
-        col3.metric("Opening Duel Win Rate", f"{fk_rate:.1%}")
-        st.dataframe(operator_df, use_container_width=True)
+        if not picked_labels:
+            st.info("Select at least one series in the sidebar to analyze.")
+            st.stop()
 
+        selected_tuples = tuple(series_options[lbl] for lbl in picked_labels)
+        series_count = len(selected_tuples)
 
-if __name__ == "__main__":
-    main()
+    with st.spinner("Streaming and joining GRID feeds + 3D ability supplements..."):
+        bundle = cached_load_series_bundle(str(data_dir), selected_tuples)
+
+    ab_all = bundle["abilities"]
+    kills_all = bundle["kills"]
+    loadouts_all = bundle["loadouts"]
+
+    ab_team = ab_all[ab_all["team_name"] == selected_team] if not ab_all.empty else ab_all
+    available_maps = sorted(
+        set(ab_team["map_name"].dropna().unique().tolist())
+        | set(loadouts_all[loadouts_all["team_name"] == selected_team]["map_name"].dropna().unique().tolist() if not loadouts_all.empty else [])
+    )
+
+    with st.sidebar:
+        selected_map = st.selectbox("Map filter", options=["All Maps"] + available_maps)
+        selected_side = st.segmented_control(
+            "Side filter",
+            options=["All", "attacker", "defender"],
+            default="All",
+        )
+
+    ab_df = ab_team.copy()
+    kills_df = kills_all.copy()
+    if selected_map != "All Maps":
+        if not ab_df.empty:
+            ab_df = ab_df[ab_df["map_name"] == selected_map]
+        if not kills_df.empty:
+            kills_df = kills_df[kills_df["map_name"] == selected_map]
+    if selected_side and selected_side != "All" and not ab_df.empty:
+        ab_df = ab_df[ab_df["side"] == selected_side]
+
+    op_summary, side_buy = compute_operator_profile(
+        loadouts_all,
+        kills_all,
+        team_filter=selected_team,
+        map_filter=selected_map,
+    )
+
+clusters_df = compute_utility_clusters(ab_df)
+
+# --- Top KPI Row ---
+total_casts = len(ab_df)
+supp_casts = int((ab_df["pos_source"] == "supplement").sum()) if not ab_df.empty else 0
+total_op_rounds = int(op_summary["op_rounds"].sum()) if not op_summary.empty else 0
+total_op_fk = int(op_summary["op_first_kills"].sum()) if not op_summary.empty else 0
+total_op_fd = int(op_summary["op_first_deaths"].sum()) if not op_summary.empty else 0
+op_duel_rate = f"{(total_op_fk / (total_op_fk + total_op_fd)) * 100:.1f}%" if (total_op_fk + total_op_fd) > 0 else "N/A"
+
+with st.container(horizontal=True):
+    st.metric("Series loaded", series_count, border=True)
+    st.metric("Tracked ability casts", f"{total_casts:,}", border=True)
+    st.metric("3D supplement joins", f"{supp_casts:,}", border=True)
+    st.metric("Operator rounds", total_op_rounds, border=True)
+    st.metric("Op opening duel win rate", op_duel_rate, border=True)
+
+view = st.segmented_control(
+    "Scouting view",
+    options=[
+        "Coach Brief",
+        "Utility Placement Engine",
+        "Operator Tendency Profiler",
+    ],
+    default="Coach Brief",
+    key="scouting_view",
+    label_visibility="collapsed",
+)
+
+if view == "Coach Brief":
+    with st.container(border=True):
+        st.subheader(f"Pre-match scouting brief — {selected_team} ({selected_map})")
+        for bullet in generate_coach_brief(selected_team, ab_df, op_summary, clusters_df):
+            st.markdown(f"- {bullet}")
+
+    col_left, col_right = st.columns(2)
+    with col_left:
+        with st.container(border=True):
+            st.markdown("**Top recurring utility setups**")
+            if clusters_df.empty:
+                st.info("No recurring utility clusters found.")
+            else:
+                st.dataframe(
+                    clusters_df.head(10),
+                    hide_index=True,
+                    width="stretch",
+                    alt="Top recurring utility setup clusters",
+                )
+    with col_right:
+        with st.container(border=True):
+            st.markdown("**Operator / sniper roster summary**")
+            if op_summary.empty:
+                st.info("No Operator or sniper rounds found in selected matches.")
+            else:
+                st.dataframe(
+                    op_summary[
+                        [
+                            "player_name",
+                            "total_rounds",
+                            "op_rounds",
+                            "op_buy_rate_pct",
+                            "op_kills",
+                            "op_first_kills",
+                            "op_first_deaths",
+                        ]
+                    ],
+                    hide_index=True,
+                    width="stretch",
+                    alt="Operator player tendency summary",
+                )
+
+elif view == "Utility Placement Engine":
+    if ab_df.empty:
+        st.info("No ability casts match the current team/map/side filters.")
+    else:
+        f1, f2, f3, f4 = st.columns([2, 2, 2, 1.5])
+        with f1:
+            agents = ["All"] + sorted(ab_df["agent"].dropna().unique().tolist())
+            pick_agent = st.selectbox("Agent", agents)
+        filtered_ab = ab_df if pick_agent == "All" else ab_df[ab_df["agent"] == pick_agent]
+        with f2:
+            abilities = ["All"] + sorted(filtered_ab["ability"].dropna().unique().tolist())
+            pick_ability = st.selectbox("Ability", abilities)
+        if pick_ability != "All":
+            filtered_ab = filtered_ab[filtered_ab["ability"] == pick_ability]
+        with f3:
+            phases = ["All"] + sorted(filtered_ab["round_phase"].dropna().unique().tolist())
+            pick_phase = st.selectbox("Round phase", phases)
+        if pick_phase != "All":
+            filtered_ab = filtered_ab[filtered_ab["round_phase"] == pick_phase]
+        with f4:
+            show_rays = st.toggle("Show aim rays", value=True)
+
+        c_map, c_tempo = st.columns([3, 2])
+        with c_map:
+            with st.container(border=True):
+                render_spatial_utility_chart(filtered_ab, selected_map, show_aim_rays=show_rays)
+        with c_tempo:
+            with st.container(border=True):
+                render_tempo_chart(filtered_ab)
+
+        with st.container(border=True):
+            st.subheader("Clustered utility zones")
+            filtered_clusters = compute_utility_clusters(filtered_ab)
+            st.dataframe(
+                filtered_clusters.head(25),
+                hide_index=True,
+                width="stretch",
+                alt="Clustered utility cast zones",
+            )
+            csv_bytes = filtered_clusters.to_csv(index=False).encode("utf-8")
+            st.download_button(
+                "Export utility setups (CSV)",
+                data=csv_bytes,
+                file_name=f"{selected_team.lower().replace(' ', '_')}_utility_setups.csv",
+                mime="text/csv",
+                icon=":material/download:",
+            )
+
+elif view == "Operator Tendency Profiler":
+    if op_summary.empty:
+        st.info("No Operator/sniper purchases or kills were recorded in the selected scope.")
+    else:
+        with st.container(border=True):
+            st.subheader("Sniper player profiles")
+            st.dataframe(
+                op_summary,
+                hide_index=True,
+                width="stretch",
+                alt="Detailed sniper player profile table",
+            )
+
+        col_sb, col_map = st.columns([2, 3])
+        with col_sb:
+            with st.container(border=True):
+                st.subheader("Operator buy rate by side & economy")
+                if not side_buy.empty:
+                    sb_chart = (
+                        alt.Chart(side_buy)
+                        .mark_bar()
+                        .encode(
+                            x=alt.X("buy_tier:N", title="Buy tier"),
+                            y=alt.Y("op_rate_pct:Q", title="Operator rate (% of player-rounds)"),
+                            color=alt.Color("side:N", title="Side"),
+                            xOffset="side:N",
+                            tooltip=["side:N", "buy_tier:N", "op_rounds:Q", "player_rounds:Q", "op_rate_pct:Q"],
+                        )
+                        .properties(height=360, title="Operator frequency by economy")
+                    )
+                    st.altair_chart(sb_chart, width="stretch", alt="Operator buy rate by side and economy tier")
+        with col_map:
+            with st.container(border=True):
+                st.subheader("Operator engagement map")
+                render_sniper_map_chart(kills_df, selected_team, selected_map)

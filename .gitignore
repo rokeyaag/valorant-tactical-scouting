@@ -11,12 +11,17 @@ venv/
 .env.*
 !.env.example
 
-# Proprietary GRID esports data (keep out of public repositories)
+# Proprietary GRID esports data & derived stores (keep out of public repositories)
 data/raw/*
 !data/raw/.gitkeep
+data/processed/*
+stl-hackathon-2026-grid-starter*/
 *.zst
 *.jsonl
 *.zip
+*.parquet
+*.sqlite
+*.duckdb
 
 # OS files
 .DS_Store

@@ -1,0 +1,146 @@
+{
+  "ascent": {
+    "displayName": "Ascent",
+    "xMultiplier": 7e-05,
+    "yMultiplier": -7e-05,
+    "xScalarToAdd": 0.813895,
+    "yScalarToAdd": 0.573242,
+    "image": "ascent.png"
+  },
+  "split": {
+    "displayName": "Split",
+    "xMultiplier": 7.8e-05,
+    "yMultiplier": -7.8e-05,
+    "xScalarToAdd": 0.842188,
+    "yScalarToAdd": 0.697578,
+    "image": "split.png"
+  },
+  "fracture": {
+    "displayName": "Fracture",
+    "xMultiplier": 7.8e-05,
+    "yMultiplier": -7.8e-05,
+    "xScalarToAdd": 0.556952,
+    "yScalarToAdd": 1.155886,
+    "image": "fracture.png"
+  },
+  "bind": {
+    "displayName": "Bind",
+    "xMultiplier": 5.9e-05,
+    "yMultiplier": -5.9e-05,
+    "xScalarToAdd": 0.576941,
+    "yScalarToAdd": 0.967566,
+    "image": "bind.png"
+  },
+  "breeze": {
+    "displayName": "Breeze",
+    "xMultiplier": 7e-05,
+    "yMultiplier": -7e-05,
+    "xScalarToAdd": 0.465123,
+    "yScalarToAdd": 0.833078,
+    "image": "breeze.png"
+  },
+  "district": {
+    "displayName": "District",
+    "xMultiplier": 0.0,
+    "yMultiplier": 0.0,
+    "xScalarToAdd": 0.0,
+    "yScalarToAdd": 0.0,
+    "image": "district.png"
+  },
+  "kasbah": {
+    "displayName": "Kasbah",
+    "xMultiplier": 0.0,
+    "yMultiplier": 0.0,
+    "xScalarToAdd": 0.0,
+    "yScalarToAdd": 0.0,
+    "image": "kasbah.png"
+  },
+  "drift": {
+    "displayName": "Drift",
+    "xMultiplier": 0.0,
+    "yMultiplier": 0.0,
+    "xScalarToAdd": 0.0,
+    "yScalarToAdd": 0.0,
+    "image": "drift.png"
+  },
+  "glitch": {
+    "displayName": "Glitch",
+    "xMultiplier": 0.0,
+    "yMultiplier": 0.0,
+    "xScalarToAdd": 0.0,
+    "yScalarToAdd": 0.0,
+    "image": "glitch.png"
+  },
+  "piazza": {
+    "displayName": "Piazza",
+    "xMultiplier": 0.0,
+    "yMultiplier": 0.0,
+    "xScalarToAdd": 0.0,
+    "yScalarToAdd": 0.0,
+    "image": "piazza.png"
+  },
+  "abyss": {
+    "displayName": "Abyss",
+    "xMultiplier": 8.1e-05,
+    "yMultiplier": -8.1e-05,
+    "xScalarToAdd": 0.5,
+    "yScalarToAdd": 0.5,
+    "image": "abyss.png"
+  },
+  "lotus": {
+    "displayName": "Lotus",
+    "xMultiplier": 7.2e-05,
+    "yMultiplier": -7.2e-05,
+    "xScalarToAdd": 0.454789,
+    "yScalarToAdd": 0.917752,
+    "image": "lotus.png"
+  },
+  "sunset": {
+    "displayName": "Sunset",
+    "xMultiplier": 7.8e-05,
+    "yMultiplier": -7.8e-05,
+    "xScalarToAdd": 0.5,
+    "yScalarToAdd": 0.515625,
+    "image": "sunset.png"
+  },
+  "pearl": {
+    "displayName": "Pearl",
+    "xMultiplier": 7.8e-05,
+    "yMultiplier": -7.8e-05,
+    "xScalarToAdd": 0.480469,
+    "yScalarToAdd": 0.916016,
+    "image": "pearl.png"
+  },
+  "summit": {
+    "displayName": "Summit",
+    "xMultiplier": 7.5e-05,
+    "yMultiplier": -7.5e-05,
+    "xScalarToAdd": 0.047401,
+    "yScalarToAdd": 0.978891,
+    "image": "summit.png"
+  },
+  "icebox": {
+    "displayName": "Icebox",
+    "xMultiplier": 7.2e-05,
+    "yMultiplier": -7.2e-05,
+    "xScalarToAdd": 0.460214,
+    "yScalarToAdd": 0.304687,
+    "image": "icebox.png"
+  },
+  "corrode": {
+    "displayName": "Corrode",
+    "xMultiplier": 7e-05,
+    "yMultiplier": -7e-05,
+    "xScalarToAdd": 0.526158,
+    "yScalarToAdd": 0.5,
+    "image": "corrode.png"
+  },
+  "haven": {
+    "displayName": "Haven",
+    "xMultiplier": 7.5e-05,
+    "yMultiplier": -7.5e-05,
+    "xScalarToAdd": 1.09345,
+    "yScalarToAdd": 0.642728,
+    "image": "haven.png"
+  }
+}
