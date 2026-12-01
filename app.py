@@ -77,9 +77,15 @@ def synthetic_demo_bundle() -> dict[str, Any]:
     """Fallback synthetic sample when local GRID data is not available."""
     abilities = pd.DataFrame(
         [
-            {"series_id": "demo", "game_id": "g1", "round_num": 1, "seconds_in_round": 6.4, "round_phase": "Early (<15s)", "team_name": "Cloud9", "side": "defender", "player_name": "Xeppaa", "agent": "Sova", "ability": "recon-bolt", "slot": "ABILITY_2", "norm_x": 54.0, "norm_y": 48.0, "aim_x": 58.0, "aim_y": 53.0, "map_name": "Ascent", "quality": "ok", "pos_source": "supplement"},
-            {"series_id": "demo", "game_id": "g1", "round_num": 2, "seconds_in_round": 24.1, "round_phase": "Mid (15-45s)", "team_name": "Cloud9", "side": "attacker", "player_name": "v1c", "agent": "Omen", "ability": "dark-cover", "slot": "ABILITY_2", "norm_x": 68.0, "norm_y": 32.0, "aim_x": 64.0, "aim_y": 37.0, "map_name": "Ascent", "quality": "ok", "pos_source": "supplement"},
-            {"series_id": "demo", "game_id": "g1", "round_num": 3, "seconds_in_round": 52.0, "round_phase": "Post-Plant", "team_name": "Cloud9", "side": "attacker", "player_name": "mitch", "agent": "Killjoy", "ability": "lockdown", "slot": "ULTIMATE", "norm_x": 24.0, "norm_y": 28.0, "aim_x": 28.0, "aim_y": 31.0, "map_name": "Ascent", "quality": "ok", "pos_source": "supplement"},
+            {"series_id": "demo", "game_id": "g1", "round_num": 1, "seconds_in_round": 6.4, "round_phase": "Early (<15s)", "team_name": "Cloud9", "side": "defender", "player_name": "Xeppaa", "agent": "Sova", "ability": "recon-bolt", "slot": "ABILITY_2", "norm_x": 66.0, "norm_y": 72.0, "aim_x": 61.5, "aim_y": 76.5, "map_name": "Ascent", "quality": "ok", "pos_source": "supplement"},
+            {"series_id": "demo", "game_id": "g1", "round_num": 2, "seconds_in_round": 24.1, "round_phase": "Mid (15-45s)", "team_name": "Cloud9", "side": "attacker", "player_name": "v1c", "agent": "Omen", "ability": "dark-cover", "slot": "ABILITY_2", "norm_x": 64.0, "norm_y": 62.0, "aim_x": 67.0, "aim_y": 67.5, "map_name": "Ascent", "quality": "ok", "pos_source": "supplement"},
+            {"series_id": "demo", "game_id": "g1", "round_num": 3, "seconds_in_round": 52.0, "round_phase": "Post-Plant", "team_name": "Cloud9", "side": "attacker", "player_name": "mitch", "agent": "Killjoy", "ability": "lockdown", "slot": "ULTIMATE", "norm_x": 31.0, "norm_y": 71.0, "aim_x": 34.5, "aim_y": 74.0, "map_name": "Ascent", "quality": "ok", "pos_source": "supplement"},
+        ]
+    )
+    kills = pd.DataFrame(
+        [
+            {"series_id": "demo", "game_id": "g1", "round_num": 4, "seconds_in_round": 11.2, "killer_name": "OXY", "killer_team_name": "Cloud9", "killer_side": "defender", "victim_name": "Opponent_A", "victim_team_name": "Opponent", "victim_side": "attacker", "is_operator_kill": True, "is_first_kill": True, "victim_had_operator": False, "killer_norm_x": 70.0, "killer_norm_y": 65.0, "victim_norm_x": 73.0, "victim_norm_y": 54.0, "map_name": "Ascent"},
+            {"series_id": "demo", "game_id": "g1", "round_num": 7, "seconds_in_round": 18.5, "killer_name": "Opponent_B", "killer_team_name": "Opponent", "killer_side": "attacker", "victim_name": "OXY", "victim_team_name": "Cloud9", "victim_side": "defender", "is_operator_kill": False, "is_first_kill": True, "victim_had_operator": True, "killer_norm_x": 48.0, "killer_norm_y": 52.0, "victim_norm_x": 52.0, "victim_norm_y": 60.0, "map_name": "Ascent"},
         ]
     )
     op_summary = pd.DataFrame(
@@ -93,7 +99,7 @@ def synthetic_demo_bundle() -> dict[str, Any]:
             {"side": "attacker", "buy_tier": "Full Buy", "player_rounds": 35, "op_rounds": 3, "sniper_rounds": 3, "op_rate_pct": 8.6},
         ]
     )
-    return {"abilities": abilities, "kills": pd.DataFrame(), "op_summary": op_summary, "side_buy": side_buy}
+    return {"abilities": abilities, "kills": kills, "op_summary": op_summary, "side_buy": side_buy}
 
 
 def render_spatial_utility_chart(

@@ -1,0 +1,12 @@
+[theme]
+primaryColor = "#0099E5"
+showSidebarBorder = true
+baseRadius = "small"
+
+[theme.light]
+primaryColor = "#0088CC"
+linkColor = "#0077B5"
+
+[theme.dark]
+primaryColor = "#38BDF8"
+linkColor = "#38BDF8"
