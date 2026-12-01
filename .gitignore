@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Proprietary GRID esports data (keep out of public repositories)
+data/raw/*
+!data/raw/.gitkeep
+*.zst
+*.jsonl
+*.zip
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Note: .idea/, .junie/, and .air/ are intentionally NOT ignored
+# so JetBrains tool usage evidence can be committed for the hackathon.
