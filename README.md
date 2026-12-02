@@ -1,10 +1,12 @@
 # Cloud9 x JetBrains: Sky's The Limit Hackathon 2026 — Category 1 (VAL/GC)
 
-VALORANT Tactical Scouting, Utility Placement & Operator Profiler built with Python, Streamlit, and JetBrains tools (**JetBrains Air** / **PyCharm** / **Junie**).
+VALORANT Tactical Scouting, Utility Placement & Operator Profiler built with Python, Streamlit, and **PyCharm** (`.idea/` committed).
+
+- **Live Demo:** https://valorant-tactical-scouting.streamlit.app *(runs in synthetic preview mode when local GRID files are absent)*
 
 ## Features
-- **Coach Brief:** Automated, data-grounded pre-match scouting bullets and roster summaries for any team in the GRID dataset (`Cloud9`, `Cloud9 GC`, VCT Americas, Masters, Game Changers).
-- **Utility Placement Engine:** Streams GRID series feeds joined with `val-ability-supplements` 3D coordinates and aim vectors (`view`), projects casts onto top-down VALORANT minimaps with aim-direction rays, analyzes round-tempo distributions, and clusters recurring utility setups with CSV export.
+- **Coach Brief:** Automated, data-grounded pre-match scouting bullets, Head-to-Head comparison vs opponents, Map & Agent breakdown, and roster summaries for any team in the GRID dataset (`Cloud9`, `Cloud9 GC`, VCT Americas, Masters, Game Changers).
+- **Utility Placement Engine:** Streams GRID series feeds joined with `val-ability-supplements` 3D coordinates and aim vectors (`view`), projects casts onto top-down VALORANT minimaps with **Dots + Aim Rays** and **Density Heatmap** layers, analyzes round-tempo distributions, and clusters recurring utility setups with CSV export.
 - **Operator Tendency Profiler:** Tracks Operator and sniper purchases (`round-ended-freezetime` inventory + pickups), buy-tier tendencies (`Full Buy` vs `Half / Force`), Opening Duel win rates, and engagement positions on minimaps.
 
 ## Project Structure
@@ -15,11 +17,14 @@ VALORANT Tactical Scouting, Utility Placement & Operator Profiler built with Pyt
 ├── src/
 │   ├── grid_loader.py      # Streaming parser for .jsonl.zst GRID feeds & ability supplements
 │   └── scouting.py         # Coordinate transforms, clustering, Operator profiler & coach brief
+├── tests/
+│   └── test_scouting.py    # Unit tests (python -m unittest discover -s tests -v)
 ├── scripts/
 │   ├── inspect_grid.py     # CLI tool to inspect GRID .jsonl.zst / .jsonl / .json / .csv schemas
 │   └── fetch_maps.py       # Downloads top-down minimaps & transform scalars from valorant-api.com
 ├── assets/
 │   └── maps/               # Top-down VALORANT minimap PNGs + maps_meta.json
+├── docs/                   # Devpost submission write-up & workflow templates
 ├── data/
 │   └── raw/                # Place downloaded GRID files here (gitignored)
 ├── requirements.txt        # Python dependencies

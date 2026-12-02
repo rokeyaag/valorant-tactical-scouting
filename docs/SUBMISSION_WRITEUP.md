@@ -9,18 +9,20 @@ Copy and customize these sections when filling out the Devpost submission form.
 ### Project Name
 **VALORANT Tactical Scouting & Operator Profiler**
 
+- **Live Demo URL:** https://valorant-tactical-scouting.streamlit.app
+- **Public GitHub Repo:** https://github.com/rokeyaag/valorant-tactical-scouting
+
 ### Elevator Pitch
-An interactive pre-match tactical intelligence platform for VALORANT & Game Changers coaches, turning raw GRID event feeds and 3D ability-cast supplements into minimap utility overlays, aim-ray setups, Operator tendency profiles, and data-backed match prep briefs.
+An interactive pre-match tactical intelligence platform for VALORANT & Game Changers coaches, turning raw GRID event feeds and 3D ability-cast supplements into minimap utility overlays, aim-ray setups, 2D density heatmaps, Operator tendency profiles, and data-backed match prep briefs.
 
 ### Key Features
-- **Automated Pre-Match Coach Brief:** Synthesizes utility tempo, signature recurring setups, and primary AWPer metrics for any team (`Cloud9`, `Cloud9 GC`, VCT Americas, Masters, Game Changers) across selected series.
-- **Utility Placement Engine (Blueprint 1):** Joins `player-used-ability` GRID events with `val-ability-supplements` 3D position and aim (`view`) telemetry, projecting casts and aim-direction rays onto official top-down VALORANT minimaps, plus round-tempo histograms and clustered setup CSV exports.
+- **Automated Pre-Match Coach Brief:** Synthesizes utility tempo, signature recurring setups, Head-to-Head team vs opponent comparisons, Map & Agent breakdowns, and primary AWPer metrics for any team (`Cloud9`, `Cloud9 GC`, VCT Americas, Masters, Game Changers) across selected series.
+- **Utility Placement Engine (Blueprint 1):** Joins `player-used-ability` GRID events with `val-ability-supplements` 3D position and aim (`view`) telemetry, projecting casts onto official top-down VALORANT minimaps with **Dots + Aim Rays** and **Density Heatmap** layers, plus round-tempo histograms and clustered setup CSV exports.
 - **Operator Tendency Profiler (Blueprint 2):** Tracks sniper inventory from `round-ended-freezetime` snapshots and item pickups, breaking down Operator frequency by side (`attacker` / `defender`) and buy tier (`Full Buy` / `Half / Force` / `Eco`), Opening Duel win rates, and engagement positions on the minimap.
 
 ### JetBrains Tools Used
-*(Update with the exact tools you used during your session)*
-- **JetBrains Air & Junie:** Used for multi-step feature planning, writing the streaming `.jsonl.zst` GRID parser, debugging coordinate transformations, and generating unit tests inside the workspace.
-- **PyCharm:** Used for Python environment management, code inspections, and running the `unittest` suite and Streamlit dashboard.
+- **PyCharm:** Used for Python virtual environment management, code inspections, running and debugging the `unittest` suite (`tests/test_scouting.py`), and managing the project workspace (`.idea/` committed as supporting evidence).
+*(Add JetBrains Air / Junie here if you also run a session in Air/Junie before submitting.)*
 
 ---
 
@@ -42,6 +44,6 @@ Coaching staff preparing for VCT or Game Changers matches often spend hours scru
 
 - **0:00 – 0:30 (Hook & Problem):** Introduce yourself and the Category 1 coaching problem—how manual VOD review slows down pre-match prep for VALORANT / Game Changers coaches.
 - **0:30 – 1:10 (Coach Brief & Data Scope):** Show `app.py` running locally, selecting `Cloud9` and two VCT series in the sidebar, and highlight the KPI row (`1,737` ability casts, `100%` 3D supplement joins, Operator rounds, Opening Duel win rate) and automated Coach Brief.
-- **1:10 – 2:00 (Utility Placement Engine):** Switch to *Utility Placement Engine*, pick a specific map (e.g., `Haven` or `Lotus`), toggle **Show aim rays**, filter by agent/ability/round phase, point out the minimap aim vectors + tempo histogram, and click **Export utility setups (CSV)**.
+- **1:10 – 2:00 (Utility Placement Engine):** Switch to *Utility Placement Engine*, pick a specific map (e.g., `Haven` or `Lotus`), switch between **Dots + Aim Rays**, **Density Heatmap**, and **Both**, filter by agent/ability/round phase, point out the minimap aim vectors + tempo histogram, and click **Export utility setups (CSV)**.
 - **2:00 – 2:40 (Operator Tendency Profiler):** Switch to *Operator Tendency Profiler*, show the player table, side-by-economy bar chart, and Operator engagement minimap.
-- **2:40 – 3:00 (JetBrains Workflow & Wrap-up):** Briefly show the repository open in **JetBrains Air / PyCharm**, mention `unittest` passing, and wrap up.
+- **2:40 – 3:00 (JetBrains Workflow & Wrap-up):** Briefly show the repository open in **PyCharm**, mention all 8 `unittest` checks passing, show the live Streamlit Cloud demo link, and wrap up.

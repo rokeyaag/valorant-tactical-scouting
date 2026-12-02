@@ -12,6 +12,7 @@ import streamlit as st
 from src.grid_loader import load_metadata, resolve_data_dir
 from src.scouting import (
     aggregate_series_bundle,
+    compute_map_agent_breakdown,
     compute_operator_profile,
     compute_team_comparison,
     compute_utility_clusters,
@@ -469,15 +470,34 @@ if view == "Coach Brief":
             st.markdown(f"- {bullet}")
 
     h2h_df = compute_team_comparison(ab_all, loadouts_all, kills_all, selected_team, selected_map)
-    if not h2h_df.empty:
-        with st.container(border=True):
-            st.markdown(f"**Head-to-head vs opponents in selected series ({selected_map})**")
-            st.dataframe(
-                h2h_df,
-                hide_index=True,
-                width="stretch",
-                alt=f"Head-to-head tactical comparison for {selected_team} versus opponents",
-            )
+    map_breakdown_df = compute_map_agent_breakdown(ab_df)
+
+    if not h2h_df.empty or not map_breakdown_df.empty:
+        col_h2h, col_mb = st.columns(2)
+        with col_h2h:
+            with st.container(border=True):
+                st.markdown(f"**Head-to-head vs opponents ({selected_map})**")
+                if h2h_df.empty:
+                    st.info("No head-to-head data available.")
+                else:
+                    st.dataframe(
+                        h2h_df,
+                        hide_index=True,
+                        width="stretch",
+                        alt=f"Head-to-head tactical comparison for {selected_team} versus opponents",
+                    )
+        with col_mb:
+            with st.container(border=True):
+                st.markdown("**Map & agent breakdown**")
+                if map_breakdown_df.empty:
+                    st.info("No map/agent ability data available.")
+                else:
+                    st.dataframe(
+                        map_breakdown_df,
+                        hide_index=True,
+                        width="stretch",
+                        alt=f"Map and agent ability breakdown for {selected_team}",
+                    )
 
     col_left, col_right = st.columns(2)
     with col_left:

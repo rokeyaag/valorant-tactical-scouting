@@ -431,3 +431,29 @@ def compute_team_comparison(
         )
 
     return pd.DataFrame(rows)
+
+
+def compute_map_agent_breakdown(abilities_df: pd.DataFrame) -> pd.DataFrame:
+    """Summarize ability casts, unique agents, top agent/ability, and early tempo per map."""
+    if abilities_df.empty:
+        return pd.DataFrame()
+
+    rows: list[dict[str, Any]] = []
+    for map_name, grp in abilities_df.groupby("map_name", sort=False):
+        casts = len(grp)
+        unique_agents = int(grp["agent"].nunique())
+        top_agent = str(grp["agent"].value_counts().index[0]) if not grp["agent"].empty else "Unknown"
+        top_ability = str(grp["ability"].value_counts().index[0]) if not grp["ability"].empty else "unknown"
+        early_pct = round((int((grp["round_phase"] == "Early (<15s)").sum()) / max(casts, 1)) * 100.0, 1)
+        rows.append(
+            {
+                "map_name": str(map_name),
+                "ability_casts": casts,
+                "unique_agents": unique_agents,
+                "top_agent": top_agent,
+                "top_ability": top_ability,
+                "early_util_pct": early_pct,
+            }
+        )
+
+    return pd.DataFrame(rows).sort_values("ability_casts", ascending=False).reset_index(drop=True)

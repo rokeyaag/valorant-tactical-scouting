@@ -12,6 +12,7 @@ import zstandard as zstd
 
 from src.grid_loader import _select_supplement_pose, parse_series_events
 from src.scouting import (
+    compute_map_agent_breakdown,
     compute_operator_profile,
     compute_team_comparison,
     compute_utility_clusters,
@@ -119,6 +120,22 @@ class ScoutingEngineTests(unittest.TestCase):
         self.assertEqual(int(comp.loc[comp["side_group"] == "Cloud9", "op_rounds"].iloc[0]), 1)
         self.assertEqual(float(comp.loc[comp["side_group"] == "Cloud9", "early_util_pct"].iloc[0]), 100.0)
         self.assertEqual(float(comp.loc[comp["side_group"] == "Opponents (Combined)", "early_util_pct"].iloc[0]), 0.0)
+
+    def test_map_agent_breakdown_summarizes_by_map(self) -> None:
+        ab = pd.DataFrame(
+            [
+                {"map_name": "Haven", "agent": "Omen", "ability": "dark-cover", "round_phase": "Early (<15s)"},
+                {"map_name": "Haven", "agent": "Omen", "ability": "dark-cover", "round_phase": "Mid (15-45s)"},
+                {"map_name": "Haven", "agent": "Sova", "ability": "recon-bolt", "round_phase": "Early (<15s)"},
+                {"map_name": "Lotus", "agent": "Viper", "ability": "toxic-screen", "round_phase": "Buy / Pre-Round"},
+            ]
+        )
+        mb = compute_map_agent_breakdown(ab)
+        self.assertEqual(len(mb), 2)
+        self.assertEqual(mb.iloc[0]["map_name"], "Haven")
+        self.assertEqual(int(mb.iloc[0]["ability_casts"]), 3)
+        self.assertEqual(int(mb.iloc[0]["unique_agents"]), 2)
+        self.assertEqual(mb.iloc[0]["top_agent"], "Omen")
 
     def test_parse_series_drops_rolled_back_games(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
