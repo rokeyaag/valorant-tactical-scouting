@@ -27,5 +27,8 @@ stl-hackathon-2026-grid-starter*/
 .DS_Store
 Thumbs.db
 
+# Local demo video/audio renders
+demo_assets/
+
 # Note: .idea/, .junie/, and .air/ are intentionally NOT ignored
 # so JetBrains tool usage evidence can be committed for the hackathon.
