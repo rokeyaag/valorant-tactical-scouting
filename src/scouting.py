@@ -370,3 +370,64 @@ def generate_coach_brief(
     if not bullets:
         bullets.append("Load one or more series to generate automated tactical scouting bullets.")
     return bullets
+
+
+def compute_team_comparison(
+    abilities_df: pd.DataFrame,
+    loadouts_df: pd.DataFrame,
+    kills_df: pd.DataFrame,
+    target_team: str,
+    map_filter: str = "All Maps",
+) -> pd.DataFrame:
+    """Compare target team against opponents across the selected series."""
+    ab = abilities_df.copy() if not abilities_df.empty else pd.DataFrame()
+    ld = loadouts_df.copy() if not loadouts_df.empty else pd.DataFrame()
+    kf = kills_df.copy() if not kills_df.empty else pd.DataFrame()
+
+    if map_filter != "All Maps":
+        if not ab.empty and "map_name" in ab.columns:
+            ab = ab[ab["map_name"] == map_filter]
+        if not ld.empty and "map_name" in ld.columns:
+            ld = ld[ld["map_name"] == map_filter]
+        if not kf.empty and "map_name" in kf.columns:
+            kf = kf[kf["map_name"] == map_filter]
+
+    rows: list[dict[str, Any]] = []
+    for label, is_target in ((target_team, True), ("Opponents (Combined)", False)):
+        ab_sub = ab[ab["team_name"] == target_team] if (not ab.empty and is_target) else (
+            ab[ab["team_name"] != target_team] if not ab.empty else pd.DataFrame()
+        )
+        ld_sub = ld[ld["team_name"] == target_team] if (not ld.empty and is_target) else (
+            ld[ld["team_name"] != target_team] if not ld.empty else pd.DataFrame()
+        )
+
+        casts = len(ab_sub)
+        early_pct = round((int((ab_sub["round_phase"] == "Early (<15s)").sum()) / casts) * 100.0, 1) if casts else 0.0
+
+        op_rounds = int(ld_sub["has_operator"].sum()) if not ld_sub.empty else 0
+        player_rounds = len(ld_sub)
+        op_rate = round((op_rounds / max(player_rounds, 1)) * 100.0, 1) if player_rounds else 0.0
+
+        if not kf.empty:
+            k_sub = kf[kf["killer_team_name"] == target_team] if is_target else kf[kf["killer_team_name"] != target_team]
+            v_sub = kf[kf["victim_team_name"] == target_team] if is_target else kf[kf["victim_team_name"] != target_team]
+            op_kills = int(k_sub["is_operator_kill"].sum())
+            op_fk = int((k_sub["is_operator_kill"] & k_sub["is_first_kill"]).sum())
+            op_fd = int((v_sub["victim_had_operator"] & v_sub["is_first_kill"]).sum())
+            duel_pct = round((op_fk / (op_fk + op_fd)) * 100.0, 1) if (op_fk + op_fd) > 0 else 0.0
+        else:
+            op_kills, duel_pct = 0, 0.0
+
+        rows.append(
+            {
+                "side_group": label,
+                "ability_casts": casts,
+                "early_util_pct": early_pct,
+                "op_rounds": op_rounds,
+                "op_buy_pct": op_rate,
+                "op_kills": op_kills,
+                "op_duel_win_pct": duel_pct,
+            }
+        )
+
+    return pd.DataFrame(rows)

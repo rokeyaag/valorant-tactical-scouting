@@ -13,6 +13,7 @@ import zstandard as zstd
 from src.grid_loader import _select_supplement_pose, parse_series_events
 from src.scouting import (
     compute_operator_profile,
+    compute_team_comparison,
     compute_utility_clusters,
     generate_coach_brief,
     load_minimap_data_uri,
@@ -99,6 +100,25 @@ class ScoutingEngineTests(unittest.TestCase):
         self.assertEqual(int(op_sum.iloc[0]["op_first_kills"]), 1)
         self.assertAlmostEqual(float(op_sum.iloc[0]["op_buy_rate_pct"]), 50.0)
         self.assertEqual(len(side_buy), 1)
+
+    def test_team_comparison_splits_target_and_opponents(self) -> None:
+        ab = pd.DataFrame(
+            [
+                {"team_name": "Cloud9", "map_name": "Haven", "round_phase": "Early (<15s)"},
+                {"team_name": "NRG", "map_name": "Haven", "round_phase": "Mid (15-45s)"},
+            ]
+        )
+        ld = pd.DataFrame(
+            [
+                {"team_name": "Cloud9", "map_name": "Haven", "has_operator": True},
+                {"team_name": "NRG", "map_name": "Haven", "has_operator": False},
+            ]
+        )
+        comp = compute_team_comparison(ab, ld, pd.DataFrame(), target_team="Cloud9", map_filter="Haven")
+        self.assertEqual(len(comp), 2)
+        self.assertEqual(int(comp.loc[comp["side_group"] == "Cloud9", "op_rounds"].iloc[0]), 1)
+        self.assertEqual(float(comp.loc[comp["side_group"] == "Cloud9", "early_util_pct"].iloc[0]), 100.0)
+        self.assertEqual(float(comp.loc[comp["side_group"] == "Opponents (Combined)", "early_util_pct"].iloc[0]), 0.0)
 
     def test_parse_series_drops_rolled_back_games(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

@@ -13,6 +13,7 @@ from src.grid_loader import load_metadata, resolve_data_dir
 from src.scouting import (
     aggregate_series_bundle,
     compute_operator_profile,
+    compute_team_comparison,
     compute_utility_clusters,
     generate_coach_brief,
     load_minimap_data_uri,
@@ -99,15 +100,32 @@ def synthetic_demo_bundle() -> dict[str, Any]:
             {"side": "attacker", "buy_tier": "Full Buy", "player_rounds": 35, "op_rounds": 3, "sniper_rounds": 3, "op_rate_pct": 8.6},
         ]
     )
-    return {"abilities": abilities, "kills": kills, "op_summary": op_summary, "side_buy": side_buy}
+    ab_all = pd.concat(
+        [
+            abilities,
+            pd.DataFrame(
+                [
+                    {"series_id": "demo", "game_id": "g1", "round_num": 1, "seconds_in_round": 19.0, "round_phase": "Mid (15-45s)", "team_name": "Opponent", "side": "attacker", "player_name": "Opp_1", "agent": "Sova", "ability": "recon-bolt", "slot": "ABILITY_2", "norm_x": 40.0, "norm_y": 50.0, "aim_x": 45.0, "aim_y": 53.0, "map_name": "Ascent", "quality": "ok", "pos_source": "supplement"},
+                ]
+            ),
+        ],
+        ignore_index=True,
+    )
+    loadouts = pd.DataFrame(
+        [
+            {"team_name": "Cloud9", "map_name": "Ascent", "round_num": 4, "has_operator": True},
+            {"team_name": "Opponent", "map_name": "Ascent", "round_num": 4, "has_operator": False},
+        ]
+    )
+    return {"abilities": abilities, "ab_all": ab_all, "loadouts": loadouts, "kills": kills, "op_summary": op_summary, "side_buy": side_buy}
 
 
 def render_spatial_utility_chart(
     df: pd.DataFrame,
     map_label: str,
-    show_aim_rays: bool = True,
+    layer_mode: str = "Dots + Aim Rays",
 ) -> None:
-    """Plot utility casts with optional top-down minimap background and aim-direction rays."""
+    """Plot utility casts with minimap background, aim-direction rays, and density heatmap."""
     plot_df = df.dropna(subset=["norm_x", "norm_y"]).copy()
     if plot_df.empty:
         st.info("No spatial coordinates matched the current filters.")
@@ -128,56 +146,74 @@ def render_spatial_utility_chart(
 
     size_px = 500
     bg_layer = _minimap_bg_layer(active_map, size_px=size_px)
-
-    points = (
-        alt.Chart(plot_df)
-        .mark_circle(size=85, opacity=0.9, stroke="#111111", strokeWidth=0.8)
-        .encode(
-            x=alt.X("norm_x:Q", scale=alt.Scale(domain=[0, 100]), axis=None if bg_layer else alt.Axis(title="Map X")),
-            y=alt.Y("norm_y:Q", scale=alt.Scale(domain=[0, 100]), axis=None if bg_layer else alt.Axis(title="Map Y")),
-            color=alt.Color("agent:N", title="Agent"),
-            tooltip=[
-                "map_name:N",
-                "round_num:Q",
-                "side:N",
-                "player_name:N",
-                "agent:N",
-                "ability:N",
-                "round_phase:N",
-                "seconds_in_round:Q",
-                "pos_source:N",
-            ],
-        )
-    )
-
     layers: list[alt.Chart] = []
     if bg_layer is not None:
         layers.append(bg_layer)
-    if show_aim_rays and "aim_x" in plot_df.columns and "aim_y" in plot_df.columns:
-        rays_df = plot_df.dropna(subset=["aim_x", "aim_y"])
-        if not rays_df.empty:
-            rays = (
-                alt.Chart(rays_df)
-                .mark_rule(strokeWidth=2.0, opacity=0.75)
-                .encode(
-                    x=alt.X("norm_x:Q", scale=alt.Scale(domain=[0, 100])),
-                    y=alt.Y("norm_y:Q", scale=alt.Scale(domain=[0, 100])),
-                    x2="aim_x:Q",
-                    y2="aim_y:Q",
-                    color=alt.Color("agent:N", title="Agent"),
-                )
-            )
-            layers.append(rays)
-    layers.append(points)
 
-    chart = alt.layer(*layers).properties(
-        width=size_px,
-        height=size_px,
-        title=f"Utility placement & aim rays — {active_map} ({len(plot_df)} casts)",
+    if layer_mode in ("Density Heatmap", "Both"):
+        heatmap = (
+            alt.Chart(plot_df)
+            .mark_rect(opacity=0.65)
+            .encode(
+                x=alt.X("norm_x:Q", bin=alt.Bin(step=5), scale=alt.Scale(domain=[0, 100]), axis=None if bg_layer else alt.Axis(title="Map X")),
+                y=alt.Y("norm_y:Q", bin=alt.Bin(step=5), scale=alt.Scale(domain=[0, 100]), axis=None if bg_layer else alt.Axis(title="Map Y")),
+                color=alt.Color("count():Q", scale=alt.Scale(scheme="inferno"), title="Cast density"),
+                tooltip=["count():Q"],
+            )
+        )
+        layers.append(heatmap)
+
+    if layer_mode in ("Dots + Aim Rays", "Both"):
+        if "aim_x" in plot_df.columns and "aim_y" in plot_df.columns:
+            rays_df = plot_df.dropna(subset=["aim_x", "aim_y"])
+            if not rays_df.empty:
+                rays = (
+                    alt.Chart(rays_df)
+                    .mark_rule(strokeWidth=2.0, opacity=0.75)
+                    .encode(
+                        x=alt.X("norm_x:Q", scale=alt.Scale(domain=[0, 100])),
+                        y=alt.Y("norm_y:Q", scale=alt.Scale(domain=[0, 100])),
+                        x2="aim_x:Q",
+                        y2="aim_y:Q",
+                        color=alt.Color("agent:N", title="Agent"),
+                    )
+                )
+                layers.append(rays)
+
+        points = (
+            alt.Chart(plot_df)
+            .mark_circle(size=85, opacity=0.9, stroke="#111111", strokeWidth=0.8)
+            .encode(
+                x=alt.X("norm_x:Q", scale=alt.Scale(domain=[0, 100]), axis=None if bg_layer else alt.Axis(title="Map X")),
+                y=alt.Y("norm_y:Q", scale=alt.Scale(domain=[0, 100]), axis=None if bg_layer else alt.Axis(title="Map Y")),
+                color=alt.Color("agent:N", title="Agent"),
+                tooltip=[
+                    "map_name:N",
+                    "round_num:Q",
+                    "side:N",
+                    "player_name:N",
+                    "agent:N",
+                    "ability:N",
+                    "round_phase:N",
+                    "seconds_in_round:Q",
+                    "pos_source:N",
+                ],
+            )
+        )
+        layers.append(points)
+
+    chart = (
+        alt.layer(*layers)
+        .resolve_scale(color="independent")
+        .properties(
+            width=size_px,
+            height=size_px,
+            title=f"Utility placement ({layer_mode}) — {active_map} ({len(plot_df)} casts)",
+        )
     )
     if bg_layer is None:
         chart = chart.interactive()
-    st.altair_chart(chart, width="content", alt=f"Utility cast coordinates and aim rays for {active_map}")
+    st.altair_chart(chart, width="content", alt=f"Utility cast visualization ({layer_mode}) for {active_map}")
 
 
 def render_tempo_chart(df: pd.DataFrame) -> None:
@@ -298,9 +334,12 @@ if data_dir is None:
     )
     demo = synthetic_demo_bundle()
     ab_df = demo["abilities"]
+    ab_all = demo["ab_all"]
+    loadouts_all = demo["loadouts"]
     op_summary = demo["op_summary"]
     side_buy = demo["side_buy"]
     kills_df = demo["kills"]
+    kills_all = demo["kills"]
     selected_team = "Cloud9"
     selected_map = "Ascent"
     series_count = 1
@@ -429,6 +468,17 @@ if view == "Coach Brief":
         for bullet in generate_coach_brief(selected_team, ab_df, op_summary, clusters_df):
             st.markdown(f"- {bullet}")
 
+    h2h_df = compute_team_comparison(ab_all, loadouts_all, kills_all, selected_team, selected_map)
+    if not h2h_df.empty:
+        with st.container(border=True):
+            st.markdown(f"**Head-to-head vs opponents in selected series ({selected_map})**")
+            st.dataframe(
+                h2h_df,
+                hide_index=True,
+                width="stretch",
+                alt=f"Head-to-head tactical comparison for {selected_team} versus opponents",
+            )
+
     col_left, col_right = st.columns(2)
     with col_left:
         with st.container(border=True):
@@ -469,7 +519,7 @@ elif view == "Utility Placement Engine":
     if ab_df.empty:
         st.info("No ability casts match the current team/map/side filters.")
     else:
-        f1, f2, f3, f4 = st.columns([2, 2, 2, 1.5])
+        f1, f2, f3 = st.columns(3)
         with f1:
             agents = ["All"] + sorted(ab_df["agent"].dropna().unique().tolist())
             pick_agent = st.selectbox("Agent", agents)
@@ -484,13 +534,18 @@ elif view == "Utility Placement Engine":
             pick_phase = st.selectbox("Round phase", phases)
         if pick_phase != "All":
             filtered_ab = filtered_ab[filtered_ab["round_phase"] == pick_phase]
-        with f4:
-            show_rays = st.toggle("Show aim rays", value=True)
+
+        layer_mode = st.segmented_control(
+            "Minimap layer",
+            options=["Dots + Aim Rays", "Density Heatmap", "Both"],
+            default="Dots + Aim Rays",
+            key="util_layer_mode",
+        ) or "Dots + Aim Rays"
 
         c_map, c_tempo = st.columns([3, 2])
         with c_map:
             with st.container(border=True):
-                render_spatial_utility_chart(filtered_ab, selected_map, show_aim_rays=show_rays)
+                render_spatial_utility_chart(filtered_ab, selected_map, layer_mode=layer_mode)
         with c_tempo:
             with st.container(border=True):
                 render_tempo_chart(filtered_ab)
